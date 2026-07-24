@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Random Joke Generator | Laugh Out Loud</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        .bounce-animation {
+            animation: bounce 0.6s ease-in-out;
+        }
+        
+        .spin-animation {
+            animation: spin 1s linear infinite;
+        }
+        
+        .joke-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .joke-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .joke-text {
+            font-size: 1.25rem;
+            line-height: 1.8;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .loading-dots {
+            display: inline-block;
+        }
+        
+        .loading-dots::after {
+            content: '.';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60% { content: '...'; }
+            80%, 100% { content: ''; }
+        }
+        
+        .category-btn {
+            transition: all 0.3s ease;
+        }
+        
+        .category-btn.active {
+            @apply bg-purple-600 text-white;
+        }
+        
+        .category-btn:not(.active) {
+            @apply bg-gray-200 text-gray-700 hover:bg-gray-300;
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen py-12 px-4">
+
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-12 slide-in">
+            <h1 class="text-5xl font-bold text-white mb-3">
+                <i class="fas fa-laugh-beam text-yellow-300 mr-3"></i>Joke Generator
+            </h1>
+            <p class="text-purple-100 text-lg">Get random jokes to brighten your day!</p>
+        </div>
+
+        <!-- Main Container -->
+        <div class="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 slide-in">
+            
+            <!-- Category Selection -->
+            <div class="mb-8">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-tag mr-2 text-purple-600"></i>Select Category
+                </h2>
+                <div class="flex flex-wrap gap-3">
+                    <button 
+                        class="category-btn active px-4 py-2 rounded-lg font-semibold transition"
+                        data-category="general"
+                        onclick="selectCategory('general')"
+                    >
+                        <i class="fas fa-smile mr-2"></i>General
+                    </button>
+                    <button 
+                        class="category-btn px-4 py-2 rounded-lg font-semibold transition"
+                        data-category="programming"
+                        onclick="selectCategory('programming')"
+                    >
+                        <i class="fas fa-code mr-2"></i>Programming
+                    </button>
+                    <button 
+                        class="category-btn px-4 py-2 rounded-lg font-semibold transition"
+                        data-category="knock-knock"
+                        onclick="selectCategory('knock-knock')"
+                    >
+                        <i class="fas fa-door-open mr-2"></i>Knock Knock
+                    </button>
+                </div>
+            </div>
+
+            <!-- Joke Type Selection -->
+            <div class="mb-8">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-list mr-2 text-purple-600"></i>Joke Type
+                </h2>
+                <div class="flex flex-wrap gap-3">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input 
+                            type="radio" 
+                            name="jokeType" 
+                            value="single" 
+                            checked
+                            onchange="updateJokeType()"
+                            class="w-4 h-4 text-purple-600"
+                        >
+                        <span class="text-gray-700">Single Liner</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input 
+                            type="radio" 
+                            name="jokeType" 
+                            value="twopart"
+                            onchange="updateJokeType()"
+                            class="w-4 h-4 text-purple-600"
+                        >
+                        <span class="text-gray-700">Two Part</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input 
+                            type="radio" 
+                            name="jokeType" 
+                            value="any"
+                            onchange="updateJokeType()"
+                            class="w-4 h-4 text-purple-600"
+                        >
+                        <span class="text-gray-700">Any</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Joke Display Card -->
+            <div class="bg-gradient-to-br from-purple-50 to-blue-50 rounded-2xl p-8 mb-8 joke-card border-2 border-purple-200">
+                <div class="text-center">
+                    <div id="jokeDisplay" class="joke-text text-gray-800 font-semibold">
+                        <div class="text-center">
+                            <i class="fas fa-lightbulb text-yellow-500 text-4xl mb-3 block"></i>
+                            <p>Click "Get Joke" to load a random joke!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Punchline (for two-part jokes) -->
+            <div id="punchlineContainer" class="hidden mb-8">
+                <div class="bg-yellow-50 rounded-2xl p-6 border-2 border-yellow-200">
+                    <div class="text-center">
+                        <h3 class="text-sm font-bold text-yellow-800 mb-3">
+                            <i class="fas fa-face-laugh-squint mr-2"></i>Punchline
+                        </h3>
+                        <p id="punchlineDisplay" class="text-lg text-yellow-900 font-semibold"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+                <button 
+                    id="getJokeBtn"
+                    class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-4 rounded-lg font-bold text-lg transition transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2"
+                    onclick="getJoke()"
+                >
+                    <i class="fas fa-dice mr-2"></i>Get Joke
+                </button>
+                <button 
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-4 rounded-lg font-bold text-lg transition transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2"
+                    onclick="copyToClipboard()"
+                >
+                    <i class="fas fa-copy mr-2"></i>Copy Joke
+                </button>
+            </div>
+
+            <!-- Additional Actions -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button 
+                    class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-semibold transition transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2"
+                    onclick="shareOnTwitter()"
+                >
+                    <i class="fab fa-twitter mr-2"></i>Share
+                </button>
+                <button 
+                    class="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-lg font-semibold transition transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2"
+                    onclick="toggleFavorite()"
+                    id="favoriteBtn"
+                >
+                    <i class="far fa-heart mr-2"></i>Add to Favorites
+                </button>
+            </div>
+
+            <!-- Statistics -->
+            <div class="mt-8 pt-8 border-t border-gray-200">
+                <div class="grid grid-cols-3 gap-4 text-center">
+                    <div>
+                        <div class="text-3xl font-bold text-purple-600" id="jokeCount">0</div>
+                        <div class="text-sm text-gray-600">Jokes Loaded</div>
+                    </div>
+                    <div>
+                        <div class="text-3xl font-bold text-green-600" id="favoriteCount">0</div>
+                        <div class="text-sm text-gray-600">Favorites</div>
+                    </div>
+                    <div>
+                        <div id="apiStatus" class="inline-block px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-semibold">
+                            <i class="fas fa-circle text-green-500 mr-1"></i>API Ready
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Favorites Section -->
+        <div class="mt-8 bg-white rounded-3xl shadow-2xl p-8 slide-in">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                <i class="fas fa-star text-yellow-500 mr-2"></i>Your Favorite Jokes
+            </h2>
+            <div id="favoritesList" class="space-y-3">
+                <p class="text-gray-500 text-center py-4">No favorite jokes yet. Add some!</p>
+            </div>
+            <button 
+                class="mt-4 w-full bg-red-100 hover:bg-red-200 text-red-700 py-2 rounded-lg font-semibold transition"
+                onclick="clearFavorites()"
+            >
+                <i class="fas fa-trash mr-2"></i>Clear All Favorites
+            </button>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-8 text-purple-100">
+            <p>Powered by <a href="https://jokeapi.dev" target="_blank" class="underline hover:text-white">JokeAPI</a></p>
+            <p class="mt-2 text-sm">✨ Favorites saved locally in your browser</p>
+        </div>
+    </div>
+
+    <script>
+        // ==================== RANDOM JOKE GENERATOR ====================
+        
+        const API_BASE = 'https://v2.jokeapi.dev/joke';
+        let currentJoke = null;
+        let currentCategory = 'general';
+        let currentJokeType = 'single';
+        let jokesLoaded = 0;
+        let favorites = [];
+        const FAVORITES_KEY = 'favoriteJokes';
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadFavorites();
+            updateFavoritesDisplay();
+            checkAPIStatus();
+        });
+        
+        // ==================== FETCH JOKE ====================
+        
+        async function getJoke() {
+            const btn = document.getElementById('getJokeBtn');
+            const jokeDisplay = document.getElementById('jokeDisplay');
+            
+            // Disable button and show loading
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner spin-animation mr-2"></i>Loading Joke...';
+            jokeDisplay.innerHTML = '<i class="fas fa-spinner spin-animation text-purple-600 text-3xl"></i>';
+            
+            try {
+                // Build API URL
+                let url = `${API_BASE}/${currentCategory}`;
+                url += `?type=${currentJokeType}`;
+                url += '&format=json';
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`API Error: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.message || 'Failed to fetch joke');
+                }
+                
+                currentJoke = data;
+                jokesLoaded++;
+                
+                // Display joke
+                displayJoke(data);
+                
+                // Update counter
+                document.getElementById('jokeCount').textContent = jokesLoaded;
+                
+                // Show success notification
+                showNotification('🎉 Joke loaded successfully!', 'success');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                jokeDisplay.innerHTML = `
+                    <div class="text-center">
+                        <i class="fas fa-exclamation-circle text-red-500 text-3xl mb-3 block"></i>
+                        <p class="text-red-600 font-semibold">${error.message}</p>
+                        <p class="text-gray-500 text-sm mt-2">Please check your internet connection and try again.</p>
+                    </div>
+                `;
+                showNotification('❌ Failed to load joke', 'error');
+                updateAPIStatus(false);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-dice mr-2"></i>Get Joke';
+            }
+        }
+        
+        function displayJoke(joke) {
+            const jokeDisplay = document.getElementById('jokeDisplay');
+            const punchlineContainer = document.getElementById('punchlineContainer');
+            
+            if (joke.type === 'single') {
+                jokeDisplay.innerHTML = `<p>${escapeHtml(joke.joke)}</p>`;
+                punchlineContainer.classList.add('hidden');
+            } else if (joke.type === 'twopart') {
+                jokeDisplay.innerHTML = `<p>${escapeHtml(joke.setup)}</p>`;
+                document.getElementById('punchlineDisplay').textContent = joke.delivery;
+                punchlineContainer.classList.remove('hidden');
+            }
+            
+            jokeDisplay.classList.add('bounce-animation');
+            setTimeout(() => {
+                jokeDisplay.classList.remove('bounce-animation');
+            }, 600);
+            
+            updateAPIStatus(true);
+        }
+        
+        // ==================== CATEGORY & TYPE SELECTION ====================
+        
+        function selectCategory(category) {
+            currentCategory = category;
+            
+            // Update active button
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-purple-600', 'text-white');
+                btn.classList.add('bg-gray-200', 'text-gray-700');
+            });
+            
+            document.querySelector(`[data-category="${category}"]`).classList.add('active', 'bg-purple-600', 'text-white');
+            document.querySelector(`[data-category="${category}"]`).classList.remove('bg-gray-200', 'text-gray-700');
+        }
+        
+        function updateJokeType() {
+            currentJokeType = document.querySelector('input[name="jokeType"]:checked').value;
+        }
+        
+        // ==================== FAVORITES ====================
+        
+        function toggleFavorite() {
+            if (!currentJoke) {
+                alert('Load a joke first!');
+                return;
+            }
+            
+            const jokeString = getJokeString();
+            const index = favorites.findIndex(fav => getJokeString(fav) === jokeString);
+            
+            if (index > -1) {
+                favorites.splice(index, 1);
+                showNotification('❌ Removed from favorites', 'info');
+            } else {
+                favorites.push(currentJoke);
+                showNotification('❤️ Added to favorites!', 'success');
+            }
+            
+            saveFavorites();
+            updateFavoritesDisplay();
+            updateFavoriteButton();
+        }
+        
+        function updateFavoriteButton() {
+            const btn = document.getElementById('favoriteBtn');
+            const jokeString = getJokeString();
+            const isFavorited = favorites.some(fav => getJokeString(fav) === jokeString);
+            
+            if (isFavorited) {
+                btn.innerHTML = '<i class="fas fa-heart mr-2 text-red-500"></i>Remove from Favorites';
+                btn.classList.add('ring-2', 'ring-red-300');
+            } else {
+                btn.innerHTML = '<i class="far fa-heart mr-2"></i>Add to Favorites';
+                btn.classList.remove('ring-2', 'ring-red-300');
+            }
+        }
+        
+        function getJokeString(joke = currentJoke) {
+            if (!joke) return '';
+            return joke.type === 'single' ? joke.joke : `${joke.setup} ${joke.delivery}`;
+        }
+        
+        function saveFavorites() {
+            try {
+                localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+            } catch (error) {
+                console.error('Error saving favorites:', error);
+            }
+        }
+        
+        function loadFavorites() {
+            try {
+                const stored = localStorage.getItem(FAVORITES_KEY);
+                favorites = stored ? JSON.parse(stored) : [];
+            } catch (error) {
+                console.error('Error loading favorites:', error);
+                favorites = [];
+            }
+        }
+        
+        function updateFavoritesDisplay() {
+            const favoritesList = document.getElementById('favoritesList');
+            const favoriteCount = document.getElementById('favoriteCount');
+            
+            favoriteCount.textContent = favorites.length;
+            
+            if (favorites.length === 0) {
+                favoritesList.innerHTML = '<p class="text-gray-500 text-center py-4">No favorite jokes yet. Add some!</p>';
+                return;
+            }
+            
+            favoritesList.innerHTML = favorites.map((joke, index) => `
+                <div class="bg-yellow-50 rounded-lg p-4 border border-yellow-200 flex justify-between items-start gap-4 group">
+                    <p class="text-gray-800 flex-1">${escapeHtml(getJokeString(joke))}</p>
+                    <button 
+                        onclick="removeFavorite(${index})"
+                        class="text-red-600 hover:text-red-800 opacity-0 group-hover:opacity-100 transition flex-shrink-0"
+                        title="Remove"
+                    >
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+        
+        function removeFavorite(index) {
+            favorites.splice(index, 1);
+            saveFavorites();
+            updateFavoritesDisplay();
+            updateFavoriteButton();
+            showNotification('Removed from favorites', 'info');
+        }
+        
+        function clearFavorites() {
+            if (confirm('Clear all favorite jokes?')) {
+                favorites = [];
+                saveFavorites();
+                updateFavoritesDisplay();
+                updateFavoriteButton();
+                showNotification('All favorites cleared', 'info');
+            }
+        }
+        
+        // ==================== UTILITY FUNCTIONS ====================
+        
+        function copyToClipboard() {
+            if (!currentJoke) {
+                alert('Load a joke first!');
+                return;
+            }
+            
+            const jokeText = getJokeString();
+            navigator.clipboard.writeText(jokeText).then(() => {
+                showNotification('✅ Joke copied to clipboard!', 'success');
+            }).catch(err => {
+                console.error('Copy failed:', err);
+                alert('Failed to copy joke');
+            });
+        }
+        
+        function shareOnTwitter() {
+            if (!currentJoke) {
+                alert('Load a joke first!');
+                return;
+            }
+            
+            const jokeText = getJokeString();
+            const encodedJoke = encodeURIComponent(jokeText + '\n\n😂 #JokeOfTheDay');
+            window.open(`https://twitter.com/intent/tweet?text=${encodedJoke}`, '_blank');
+        }
+        
+        async function checkAPIStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/Any?format=json&limit=1`);
+                updateAPIStatus(response.ok);
+            } catch (error) {
+                updateAPIStatus(false);
+            }
+        }
+        
+        function updateAPIStatus(isOnline) {
+            const statusDiv = document.querySelector('#apiStatus');
+            if (isOnline) {
+                statusDiv.innerHTML = '<i class="fas fa-circle text-green-500 mr-1"></i>API Ready';
+                statusDiv.className = 'inline-block px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-semibold';
+            } else {
+                statusDiv.innerHTML = '<i class="fas fa-circle text-red-500 mr-1"></i>API Offline';
+                statusDiv.className = 'inline-block px-3 py-1 bg-red-100 text-red-700 rounded-full text-sm font-semibold';
+            }
+        }
+        
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+        
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            const bgColor = {
+                'success': 'bg-green-500',
+                'error': 'bg-red-500',
+                'info': 'bg-blue-500'
+            }[type] || 'bg-blue-500';
+            
+            notification.className = `fixed top-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg slide-in`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+    </script>
+
+</body>
+</html>
